@@ -77,6 +77,13 @@
 		"sendspin-a1s-source": {
 			"checks": []
 		},
+		"ma-song-recognition": {
+			"checks": [
+				"Lint and types",
+				"Tests",
+				"Catalog checks / Community catalog checks on nightly"
+			]
+		},
 		".dotfiles": {
 			"checks": [
 				"smoke-check"
