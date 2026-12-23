@@ -110,10 +110,11 @@ Document as you go, in the same change as the code:
   language's standard form (TSDoc / JSDoc, Python docstrings, Go doc comments, rustdoc): what it's for, its inputs and
   results, what it throws or returns on failure, and anything a caller couldn't guess. Comments say *why*, not what
   the next line does.
-- **In `docs/`.** Every repository but `raine-works/agents` (whose README is its documentation) has a `docs/` folder
-  for what doesn't belong next to a single file: installing and using it, how the parts fit, design decisions and their
-  reasons, development (setting up, running, testing, releasing). `docs/README.md` is its index, a table of its pages (raineworks.com shows each project's docs from it).
-  The root `README.md` orients (what it is, how to start, a link to the docs).
+- **In `docs/`.** Every repository but `raine-works/agents` (whose README is its documentation) has a `docs/` folder for
+  what doesn't belong next to a single file: installing and using it, how the parts fit, design decisions and their
+  reasons, development (setting up, running, testing, releasing). `docs/README.md` is its index, a table of its pages
+  (raineworks.com shows each project's docs from it). The root `README.md` orients (what it is, how to start, a link to
+  the docs).
 - **Keep them true.** A change that alters behaviour described in a doc updates that doc in the same pull request. If
   a doc disagrees with the code, trust the code and fix the doc.
 - `AGENTS.md` holds rules, briefly; the reasoning and how-tos live in `docs/`, and `AGENTS.md` links to them.
