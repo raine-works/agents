@@ -99,9 +99,9 @@ repository keeps only a short caller for each, from `templates/workflows/` besid
    `scripts/apply-rulesets.sh <repo>`, which makes them required; not before, or every pull request waits on checks
    that don't run yet. Say so in the pull request.
 
-Four more aren't required, and the Base rules check doesn't ask for them. `issue-to-pr.yml` calls Issue to PR: an
-issue the owner opens, one labelled `claude` (the rules audit labels its own), or an open issue the owner or a
-collaborator comments `@claude` on is worked into a pull request by Claude, which then answers the checks and the
+Five more aren't required, and the Base rules check doesn't ask for them. `issue-to-pr.yml` calls Issue to PR: an
+issue the owner or a collaborator opens, one labelled `claude` (the rules audit labels its own), or an open issue one of
+them comments `@claude` on is worked into a pull request by Claude, which then answers the checks and the
 review until it's approved. A caller made before the `@claude` start lacks its trigger: add `issue_comment: types:
 [created]` under `on:`, as the template has it (without it, `claude.yml` keeps answering those comments). Set its `workflow_run.workflows` to `[Code review, <the CI workflow's
 name>]` (just `[Code review]` without CI) and `allowed-commands` to the repository's checks, and make sure the
@@ -114,7 +114,7 @@ they're a Bun project's, the default); otherwise offer it, and don't add it unas
 
 `image-pins.yml` calls Image pins, for a repository whose workflows run a container image directly, pinned by digest with the tag and date in a comment (`uses: docker://<image>@sha256:<digest> # <tag>, <date>`): weekly, it opens a pull request moving any pin whose tag has moved. Add it alongside such a pin; otherwise don't.
 
-The last is `release.yml`, the caller of the shared release note workflow (`release-note.yml`), for a repository with
+`release.yml` is the caller of the shared release note workflow (`release-note.yml`), for a repository with
 releases. If the repository has its own copy of it, replace it with `templates/workflows/release.yml` the same way,
 and otherwise offer it; don't add it unasked. Set `name` to the project's name, then:
 

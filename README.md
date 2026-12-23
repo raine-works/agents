@@ -41,11 +41,11 @@ as reusable workflows, so every repository runs the same ones:
 | [`docs-sync.yml`](.github/workflows/docs-sync.yml) | **Docs sync**: after `master`'s CI (or its Base rules check, without CI), Claude fixes docs the new commits made wrong, in a pull request that later runs add to rather than replace (input `docs`) |
 | [`rules-audit.yml`](.github/workflows/rules-audit.yml) | **Rules audit**: weekly and when the rules change, Claude audits `master` (including rules in `AGENTS.md` that only repeat `base.md`) and keeps a `rules-audit` issue open while something breaks them; where the repository calls Issue to PR, it labels the issue `claude` (as the docs-sync app) when it's opened or its findings change, so Claude fixes them in a pull request (inputs `rules`, `checklist`) |
 
-Four more are shared but not required:
+Five more are shared but not required:
 
 | Workflow | Does |
 | --- | --- |
-| [`issue-to-pr.yml`](.github/workflows/issue-to-pr.yml) | **Issue to PR**: an issue the owner opens (or any issue once it's labelled `claude`, or that the owner comments `@claude` on) is worked by Claude into a pull request, which Claude then sees through its checks and Code review's findings until it's approved, with nobody starting it; after five rounds it asks for a person (input `allowed-commands`: the repository's checks). Claude pushes only to its own `claude/issue-<n>` branch and never merges; where it stops for a person it says why and labels the issue or pull request `needs-person`, which `needs-person.yml` here lists daily in one issue |
+| [`issue-to-pr.yml`](.github/workflows/issue-to-pr.yml) | **Issue to PR**: an issue the owner or a collaborator opens (or any issue once it's labelled `claude`, or that one of them comments `@claude` on) is worked by Claude into a pull request, which Claude then sees through its checks and Code review's findings until it's approved, with nobody starting it; after five rounds it asks for a person (inputs `allowed-commands`: the repository's checks, `max-rounds`). Claude pushes only to its own `claude/issue-<n>` branch and never merges by hand: it asks GitHub to auto-merge its pull request, which happens once that's approved and green; where it stops for a person it says why and labels the issue or pull request `needs-person`, which `needs-person.yml` here lists daily in one issue |
 | [`claude.yml`](.github/workflows/claude.yml) | **Claude**: mention `@claude` in an issue, a comment or a review and Claude answers there (on an open issue, where the repository's Issue to PR caller starts on the mention, that workflow answers instead, with a pull request), or makes the change on a branch, as `claude[bot]` so its branches run the checks (input `allowed-commands`: the commands it may run, a Bun project's by default). Code review leaves replies that mention `@claude` to it |
 | [`release-note.yml`](.github/workflows/release-note.yml) | **Release note**: Claude writes a release's note from what changed since the last, when there's something the project's users would notice (otherwise none). In a repository that keeps its notes in a folder (`notes-dir`), it's the next release's, in a pull request; in one that doesn't, it goes on a tag's GitHub release (inputs `name`, `notes-dir`, `version-command`, `check-command`, `tag`, `guide`) |
 | [`release-pr.yml`](.github/workflows/release-pr.yml) | **Release pull request**: on every push to `master`, keeps one pull request, `Release v<version>`, open with the next version (major for a breaking change, minor for a `feat`, patch for anything else that ships) written into the version files and what's in it, as the docs-sync app; and the changelog's `## Unreleased` heading renamed to the version, if it has one; merging it is the release, which the repository's own release workflow publishes (inputs `version-files`, `paths`, `ignore`, `changelog`, `name`) |
@@ -63,7 +63,9 @@ And three that a repository's CI wires together with its own checks, for one tha
 Each repository has only a short caller for each, from
 [`skills/raineworks-base/templates/workflows/`](skills/raineworks-base/templates/workflows/), pinned to a commit
 here. Change a workflow here, through a pull request; the Base rules check in each repository then opens the pull
-request that moves its pins. A caller sets its triggers, permissions and inputs, nothing else.
+request that moves its pins: at once, as [`rollout.yml`](.github/workflows/rollout.yml) here starts it in every
+repository when a shared workflow or `base.md` changes on `master`, or on its own six-hourly schedule. A
+caller sets its triggers, permissions and inputs, nothing else.
 
 Their checks report as `<caller> / <job>`: `Base rules / check`, `Code review / review`, `Code review / approve`.
 
@@ -75,12 +77,13 @@ run nothing, since their words can hold what Claude's tools read.
 What they need, set once per repository:
 
 - **The Claude GitHub App** ([github.com/apps/claude](https://github.com/apps/claude)), installed on every repository
-  that calls Code review or Claude: they post, and Claude commits, as `claude[bot]`. Without it they fail with "Claude
-  Code is not installed on this repository".
+  that calls Code review, Claude or Issue to PR: they post, and Claude commits, as `claude[bot]`. Without it they
+  fail with "Claude Code is not installed on this repository".
 - **The docs-sync GitHub App** (`raineworks-doc-sync`), installed on every repository, with **Contents**, **Pull
-  requests**, **Workflows** and **Issues** write (Workflows to move the pins, Issues for the rules audit to hand its
-  issue to Issue to PR). Docs sync, the Base rules check's syncs and release notes open their pull requests as it, and
-  the rules audit labels its issue as it: what a workflow's own token does starts no other workflow. Each repository
+  requests**, **Workflows**, **Issues** and **Actions** write (Workflows to move the pins, Issues for the rules audit to
+  hand its issue to Issue to PR, Actions for `rollout.yml` to start the Base rules checks). Docs sync, the Base rules
+  check's syncs, release notes, Release pull request and Image pins open their pull requests as it, and the rules
+  audit labels its issue as it: what a workflow's own token does starts no other workflow. Each repository
   has its client ID as the `DOCS_SYNC_APP_CLIENT_ID` variable and a private key as the `DOCS_SYNC_APP_PRIVATE_KEY`
   secret, which callers pass on with `secrets: inherit`:
   `gh variable set DOCS_SYNC_APP_CLIENT_ID -R raine-works/<repo> --body <client id>`,
