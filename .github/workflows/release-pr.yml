@@ -6,7 +6,9 @@
 # On every push to master it reads what's been merged since the last release (the newest v* tag):
 #
 #   1. each change, a merged pull request (its title, from the merge commit) or a commit pushed or squashed onto master,
-#      counts only if it touched what ships (input `paths`, less `ignore`), and never the release pull request itself;
+#      counts only if it touched what ships (input `paths`, less `ignore`) or fixes a security issue, wherever that is
+#      (a lockfile, the tests' requirements): its title or squashed message names an advisory ("advisory", "advisories",
+#      a GHSA or a CVE id). Never the release pull request itself;
 #   2. the version moves by the biggest of them: major for a breaking change (`type!:` or BREAKING CHANGE), minor for a
 #      `feat`, patch for anything else;
 #   3. the pull request `Release v<version>` (branch release/next) sets that version in every file of `version-files`,
@@ -14,9 +16,9 @@
 #      the changes, opened or updated as the docs-sync app, so its checks run (a pull request the workflow's
 #      own token opens starts none).
 #
-# Nothing that ships changed: no pull request (an open one is left as it is). The version on master already ahead of
-# the last tag (a release merged, its tag not yet made): nothing until it's tagged. No v* tag at all: a warning, and
-# nothing until the first release is.
+# Nothing that ships changed, and no security fix: no pull request (an open one is left as it is). The version on
+# master already ahead of the last tag (a release merged, its tag not yet made): nothing until it's tagged. No v* tag
+# at all: a warning, and nothing until the first release is.
 #
 # Raineworks' shared release pull request, called by a repository's .github/workflows/release-pr.yml (on every push to
 # master, and by hand; the raineworks-base skill's templates/workflows/release-pr.yml), which grants it contents: read.
@@ -34,7 +36,9 @@ on:
         type: string
         default: custom_components/*/manifest.json
       paths:
-        description: What ships, as an extended regular expression over changed paths. A change touching none of it isn't released.
+        description: >-
+          What ships, as an extended regular expression over changed paths. A change touching none of it isn't released,
+          unless it fixes a security issue.
         type: string
         default: ^custom_components/
       ignore:
@@ -76,6 +80,8 @@ jobs:
           CHANGELOG: ${{ inputs.changelog }}
           SHIPS: ${{ inputs.paths }}
           IGNORE: ${{ inputs.ignore }}
+          # What a security fix's title or message names, in any case
+          SECURITY: (^|[^[:alnum:]])(advisory|advisories|GHSA-[0-9a-z]{4}|CVE-[0-9]{4})([^[:alnum:]]|$)
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -111,7 +117,9 @@ jobs:
             [[ "$subject" == *"/release/next"* || "$title" =~ ^Release\ v[0-9] ]] && continue
             # Against its first parent: a merge's whole pull request
             changed="$(git diff --name-only "$sha^1" "$sha" | grep -E -- "$SHIPS" | { [[ -n "$IGNORE" ]] && grep -vE -- "$IGNORE" || cat; } || true)"
-            [[ -n "$changed" ]] || continue
+            if [[ -z "$changed" ]]; then
+              grep -qiE -- "$SECURITY" <<<"$title"$'\n'"$body" || continue
+            fi
             level=1
             if [[ "$title" =~ ^[a-z]+(\([^\)]*\))?!: ]] || grep -q 'BREAKING CHANGE' <<<"$body"; then level=3
             elif [[ "$title" =~ ^feat(\([^\)]*\))?: ]]; then level=2; fi
@@ -119,7 +127,7 @@ jobs:
             notes+="- ${title}"$'\n'
           done < <(git log --first-parent --format='%H%x1f%s%x1f%b%x1e' "$range")
           if (( bump == 0 )); then
-            echo "Nothing that ships changed since $tag."
+            echo "Nothing that ships changed since $tag, and no security fix."
             echo "release=false" >>"$GITHUB_OUTPUT"
             exit 0
           fi
@@ -173,10 +181,10 @@ jobs:
           body: |
             Merging this releases **${{ inputs.name || github.event.repository.name }} v${{ steps.next.outputs.version }}**: the release workflow publishes it once master's tests pass. It stays open, updated with each change merged, until you choose to ship.
 
-            What ships, since ${{ steps.next.outputs.since }}:
+            What ships, and security fixes, since ${{ steps.next.outputs.since }}:
 
             ${{ steps.next.outputs.notes }}
-            The version moves by the biggest change: major for a breaking one (`type!:`), minor for a `feat`, patch for anything else.
+            The version moves by the biggest change: major for a breaking one (`type!:`), minor for a `feat`, patch for anything else, a security fix included.
 
             🤖 Opened by Raineworks' shared release workflow (raine-works/agents, release-pr.yml)
           add-paths: ${{ steps.next.outputs.paths }}

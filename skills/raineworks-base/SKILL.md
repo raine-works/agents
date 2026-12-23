@@ -134,8 +134,10 @@ minor for a `feat`; patch for anything else that ships) and what's in it, opened
 the release. Add it to such a repository, with `paths` (and `ignore`) set to what ships and `version-files` to every
 file that carries the version, when they aren't an integration's (the defaults). A repository with a `CHANGELOG.md`
 adds each change's entry under `## Unreleased`, which the pull request renames to the version (`changelog` names
-another file). A version that isn't
-major.minor.patch (one that follows another project's) can't use it.
+another file). A security fix is released even when it touches nothing that ships (a lockfile, the tests'
+requirements): name the advisory in the pull request's title ("Patch filelock security advisories", or a GHSA or CVE
+id), since a merge commit carries only the title. A version that isn't major.minor.patch (one that follows another
+project's) can't use it.
 
 What the workflows need set up once per repository (the apps, the variable and the secret, the federation rule) is in
 `raine-works/agents`' README, "Shared workflows". This step changes workflow files, so pushing it needs a token with
