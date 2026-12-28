@@ -75,7 +75,9 @@
 			]
 		},
 		"sendspin-a1s-source": {
-			"checks": []
+			"checks": [
+				"ESPHome config and compile"
+			]
 		},
 		"ma-song-recognition": {
 			"checks": [
